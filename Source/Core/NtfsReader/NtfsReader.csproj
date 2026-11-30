@@ -29,7 +29,11 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<ProductVersion>9.0.30729</ProductVersion>
+		<MajorVersion Condition=" '$(MajorVersion)' == '' ">9</MajorVersion>
+		<MinorVersion Condition=" '$(MinorVersion)' == '' ">1</MinorVersion>
+		<PatchVersion Condition=" '$(PatchVersion)' == '' ">0</PatchVersion>
+			
+		<ProductVersion>$(MajorVersion).$(MinorVersion).$(PatchVersion)</ProductVersion>
 		<Version>$(ProductVersion)</Version>
 		<AssemblyVersion>$(Version)</AssemblyVersion>
 	</PropertyGroup>
