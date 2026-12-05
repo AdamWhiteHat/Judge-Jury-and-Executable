@@ -5,7 +5,6 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using PeNet;
-using PeNet.ImpHash;
 using System.Security.Cryptography.X509Certificates;
 
 namespace FilePropertiesDataObject
@@ -31,6 +30,9 @@ namespace FilePropertiesDataObject
 
 		public X509Certificate2 Certificate { get; private set; }
 
+		/// <summary>The file's version resource, read from its bytes; null when it has none.</summary>
+		public Helpers.VersionResource VersionInfo { get; private set; }
+
 		public static PeDataObject TryGetPeDataObject(byte[] fileBytes)
 		{
 			return Internal_TryGetPeDataObject(null, fileBytes);
@@ -43,103 +45,60 @@ namespace FilePropertiesDataObject
 
 		private static PeDataObject Internal_TryGetPeDataObject(string filename, byte[] fileBytes)
 		{
-			PeDataObject result = null;
-
-			bool useFileBytes;
-			if (filename == null)
+			if (filename == null && (fileBytes == null || fileBytes.Length == 0))
 			{
-				if (fileBytes == null || fileBytes.Length == 0)
-				{
-					return result;
-				}
-				useFileBytes = true;
-			}
-			else
-			{
-				useFileBytes = false;
+				return null;
 			}
 
 			try
 			{
-				bool peParseSuccessfully = false;
-
-				PeFile peFile = null;
-				if (useFileBytes)
+				byte[] bytes = fileBytes ?? File.ReadAllBytes(filename);
+				PeFile peFile;
+				if (PeFile.TryParse(bytes, out peFile))
 				{
-					if (PeFile.TryParse(fileBytes, out peFile))
-					{
-						peParseSuccessfully = true;
-					}
-				}
-				else
-				{
-					if (PeFile.TryParse(filename, out peFile))
-					{
-						peParseSuccessfully = true;
-					}
-				}
-
-				if (peParseSuccessfully)
-				{
-					result = new PeDataObject(peFile);
+					return new PeDataObject(peFile, bytes);
 				}
 			}
 			catch
 			{ }
 
-			return result;
+			return null;
 		}
 
-		private PeDataObject(PeFile peFile)
+		private static string Upper(string value)
 		{
-			this.SHA256Hash = peFile.SHA256;
-			this.SHA1Hash = peFile.SHA1;
-			this.MD5Hash = peFile.MD5;
-			this.ImpHash = peFile.ImpHash;
+			return string.IsNullOrWhiteSpace(value) ? value : value.ToUpperInvariant();
+		}
 
-			if (!string.IsNullOrWhiteSpace(this.SHA256Hash))
-			{
-				this.SHA256Hash = this.SHA256Hash.ToUpperInvariant();
-			}
-			if (!string.IsNullOrWhiteSpace(this.SHA1Hash))
-			{
-				this.SHA1Hash = this.SHA1Hash.ToUpperInvariant();
-			}
-			if (!string.IsNullOrWhiteSpace(this.MD5Hash))
-			{
-				this.MD5Hash = this.MD5Hash.ToUpperInvariant();
-			}
-			if (!string.IsNullOrWhiteSpace(this.ImpHash))
-			{
-				this.ImpHash = this.ImpHash.ToUpperInvariant();
-			}
+		private PeDataObject(PeFile peFile, byte[] fileBytes)
+		{
+			this.SHA256Hash = Upper(peFile.Sha256);
+			this.SHA1Hash = Upper(peFile.Sha1);
+			this.MD5Hash = Upper(peFile.Md5);
+			this.ImpHash = Upper(peFile.ImpHash);
 
-			this.IsDll = peFile.IsDLL;
-			this.IsExe = peFile.IsEXE;
+			this.IsDll = peFile.IsDll;
+			this.IsExe = peFile.IsExe;
 			this.IsDriver = peFile.IsDriver;
-			this.IsSigned = peFile.IsSigned;
-			this.IsSignatureValid = peFile.IsSignatureValid;
-			this.Certificate = peFile.PKCS7;
+			this.IsSigned = peFile.IsAuthenticodeSigned;
+			this.IsSignatureValid = peFile.HasValidAuthenticodeSignature;
+			this.Certificate = peFile.SigningAuthenticodeCertificate;
 
 			if (this.Certificate != null)
 			{
 				this.IsValidCertChain = this.Certificate.Verify();
 			}
 
+			// From the file's bytes, not through PeNet's resource parser
+			this.VersionInfo = Helpers.VersionInfoHelper.Read(fileBytes);
+
 			if (IsExe || IsDll || IsDriver)
 			{
-				if (peFile.Is32Bit)
-				{
-					this.BinaryType = 32;
-				}
-				else if (peFile.Is64Bit)
-				{
-					this.BinaryType = 64;
-				}
+				// PeNet 2.3 and later read this from the optional header's magic (1.x only tested for an x86 machine)
+				this.BinaryType = peFile.Is32Bit ? 32 : peFile.Is64Bit ? 64 : 0;
 			}
 
-			PeNet.Structures.IMAGE_FILE_HEADER fileHeader = peFile.ImageNtHeaders.FileHeader;
-
+			var fileHeader = peFile.ImageNtHeaders?.FileHeader;
 			if (fileHeader != null)
 			{
 				this.CompileDate = DateTimeOffset.FromUnixTimeSeconds(fileHeader.TimeDateStamp).DateTime;
