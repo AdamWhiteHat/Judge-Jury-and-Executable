@@ -20,8 +20,8 @@ namespace FilePropertiesDataObject.Helpers
 	///
 	/// Ported from FileHashScanner (Pe/PeImage.cs and Pe/PeResources.cs: VersionTables, PickTable,
 	/// ParseVersionTables, ParseDirectory, pefile's RVA rules), so both tools read the same resource
-	/// and string table. The headers are read here and not taken from PeNet 1.6.1, which lays out
-	/// every non-x86 file as PE32+ and so misses the resources of 32-bit ARM files.
+	/// and string table. It needs only the file's bytes, not PeNet (PeNet before 2.3 laid out every
+	/// non-x86 file as PE32+ and so missed the resources of 32-bit ARM files).
 	/// </remarks>
 	public sealed class VersionResource
 	{
