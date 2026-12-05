@@ -31,6 +31,9 @@ namespace FilePropertiesDataObject
 
 		public X509Certificate2 Certificate { get; private set; }
 
+		/// <summary>The file's version resource, read from its bytes; null when it has none.</summary>
+		public Helpers.VersionResource VersionInfo { get; private set; }
+
 		public static PeDataObject TryGetPeDataObject(byte[] fileBytes)
 		{
 			return Internal_TryGetPeDataObject(null, fileBytes);
@@ -125,6 +128,9 @@ namespace FilePropertiesDataObject
 			{
 				this.IsValidCertChain = this.Certificate.Verify();
 			}
+
+			// From the bytes PeNet holds (the whole file), not through PeNet's headers
+			this.VersionInfo = Helpers.VersionInfoHelper.Read(peFile.Buff);
 
 			if (IsExe || IsDll || IsDriver)
 			{

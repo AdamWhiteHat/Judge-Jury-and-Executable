@@ -266,6 +266,8 @@ namespace FilePropertiesDataObject
 				CancellationHelper.ThrowIfCancelled();
 			}
 
+			PopulateVersionInfoFromResource();
+
 			if (hasFileReadPermissions)
 			{
 				YSScanner compiledRules = GetCompiledYaraRules(parameters);
@@ -385,6 +387,8 @@ namespace FilePropertiesDataObject
 				PopulateShellFileInfo(FullPath);
 				CancellationHelper.ThrowIfCancelled();
 			}
+
+			PopulateVersionInfoFromResource();
 
 			YSScanner compiledRules = GetCompiledYaraRules(parameters);
 			if (compiledRules != null)
@@ -554,6 +558,46 @@ namespace FilePropertiesDataObject
 			}
 			catch
 			{ }
+		}
+
+		/// <summary>
+		/// Fills the version fields from the PE file's own version resource when the shell gave no
+		/// version strings. The shell picks its property handler by extension and reads version info
+		/// only for .exe, .dll, .sys, .cpl and .ocx, so every other PE file (.mui, .scr, .drv, .ax, .com,
+		/// .efi, .pyd, .winmd, no extension ...) had none. It also gives none for some files it cannot
+		/// open or parse (Python launcher stubs, installers with appended data, some DLLs in Windows'
+		/// own folders). Values the shell did give are kept.
+		/// </summary>
+		private void PopulateVersionInfoFromResource()
+		{
+			VersionResource version = _peData?.VersionInfo;
+			if (version == null)
+			{
+				return;
+			}
+
+			bool shellHasStrings = new[] { OriginalFileName, FileDescription, Company, ProductName, InternalName, Copyright, Trademarks }
+				.Any(value => !string.IsNullOrEmpty(value));
+
+			if (!shellHasStrings && version.HasStrings)
+			{
+				OriginalFileName = version.Get("OriginalFilename");
+				FileDescription = version.Get("FileDescription");
+				Company = version.Get("CompanyName");
+				ProductName = version.Get("ProductName");
+				InternalName = version.Get("InternalName");
+				Copyright = version.Get("LegalCopyright");
+				Trademarks = version.Get("LegalTrademarks");
+			}
+			if (string.IsNullOrEmpty(FileVersion))
+			{
+				// The shell shows the VS_FIXEDFILEINFO number, not the FileVersion string
+				FileVersion = version.FileVersionNumber ?? version.Get("FileVersion").Trim();
+			}
+			if (string.IsNullOrEmpty(Language))
+			{
+				Language = version.LanguageDisplayName;
+			}
 		}
 
 	}
