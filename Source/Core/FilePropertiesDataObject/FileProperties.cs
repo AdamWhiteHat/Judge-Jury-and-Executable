@@ -209,7 +209,7 @@ namespace FilePropertiesDataObject
 			using (var timer = new TimingMetrics(TimingMetric.MiscFileProperties))
 			{
 
-				PopulateIsTrusted();
+				PopulateIsTrusted(parameters);
 				CancellationHelper.ThrowIfCancelled();
 
 				this._attributes = new Attributes(node);
@@ -414,7 +414,7 @@ namespace FilePropertiesDataObject
 			}
 		}
 
-		private void PopulateIsTrusted()
+		private void PopulateIsTrusted(FileEnumeratorParameters parameters)
 		{
 			bool result = false;
 
@@ -422,7 +422,11 @@ namespace FilePropertiesDataObject
 			{
 				result = VerifyTrustHelper.IsTrusted(FullPath);
 			}
-			catch { }
+			catch (Exception ex)
+			{
+				// Report and keep going: a failed trust check should not drop the whole record.
+				parameters.ReportExceptionFunction?.Invoke($"{nameof(PopulateIsTrusted)}: {FullPath}", string.Empty, ex);
+			}
 
 			this.IsTrusted = result;
 		}
