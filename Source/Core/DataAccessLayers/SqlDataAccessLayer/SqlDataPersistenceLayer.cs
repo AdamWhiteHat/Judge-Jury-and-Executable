@@ -99,7 +99,7 @@ namespace SqlDataAccessLayer
 				ParameterHelper.GetParameter("CertNotBefore", fileProperties.CertNotBefore ),
 				ParameterHelper.GetParameter("CertNotAfter", fileProperties.CertNotAfter),
 
-				ParameterHelper.GetParameter("Entropy", fileProperties.Entropy??0)
+				ParameterHelper.GetParameter("Entropy", fileProperties.Entropy)
 			});
 
 			return InsertIntoDB(fileProperties, key, sqlParameters);

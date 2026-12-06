@@ -8,120 +8,93 @@ using System.Collections.Generic;
 
 namespace FilePropertiesDataObject.Helpers
 {
-	public static class EntropyHelper
-	{
-		private static int chunkSize = 81920;
+    public static class EntropyHelper
+    {
+        private static ulong minimumSize = 1;
 
-		#region IEnumerable Iteration
+        #region IEnumerable Iteration
 
-		public static double? CalculateFileEntropy(IEnumerable<byte[]> fileChunks, ulong fileSize)
-		{
-			double? result = null;
-			CancellationHelper.ThrowIfCancelled();
-			ulong uncompressedLength = fileSize;
-			if (uncompressedLength > 20)
-			{
-				ulong compressedLength = GetCompressedLength(fileChunks);
-				if (compressedLength > 0)
-				{
-					CancellationHelper.ThrowIfCancelled();
-					result = CalculateRatio(uncompressedLength, compressedLength);
-				}
-			}
+        public static double? CalculateFileEntropy(IEnumerable<byte[]> fileChunks, ulong fileSize)
+        {
+            if (fileChunks == null || !fileChunks.Any() || fileSize < minimumSize)
+            {
+                return null;
+            }
 
-			return result;
-		}
+            CancellationHelper.ThrowIfCancelled();
 
-		private static ulong GetCompressedLength(IEnumerable<byte[]> fileChunks)
-		{
-			ulong result = 0;
+            ulong uncompressedLength = fileSize;
+            ulong compressedLength = GetCompressedLength(fileChunks);
 
-			try
-			{
-				using (MemoryStream outStream = new MemoryStream())
-				{
-					using (GZipStream gzip = new GZipStream(outStream, CompressionMode.Compress))
-					{
-						using (MemoryStream inStream = new MemoryStream(Int16.MaxValue))
-						{
-							foreach (byte[] chunk in fileChunks)
-							{
-								inStream.Write(chunk, 0, chunk.Length);
-							}
+            double? result = null;
+            if (compressedLength > 0)
+            {
+                result = CalculateRatio(uncompressedLength, compressedLength);
+            }
+            return result;
+        }
 
-							Task copyTask = inStream.CopyToAsync(gzip, chunkSize, CancellationHelper.GetCancellationToken());
-							copyTask.Wait(CancellationHelper.GetCancellationToken());
-							result = (ulong)outStream.Length;
-						}
-					}
-				}
-			}
-			catch
-			{ }
+        private static ulong GetCompressedLength(IEnumerable<byte[]> fileChunks)
+        {
+            ulong result = 0;
 
-			return result;
-		}
+            try
+            {
+                using (MemoryStream outStream = new MemoryStream())
+                {
+                    using (GZipStream gzip = new GZipStream(outStream, CompressionLevel.Optimal, true))
+                    {
+                        foreach (byte[] chunk in fileChunks)
+                        {
+                            gzip.Write(chunk, 0, chunk.Length);
+                        }
+                    }
+                    result = (ulong)outStream.Length;
+                }
+            }
+            catch
+            { }
 
-		#endregion
+            return result;
+        }
 
-		#region Static Array
+        #endregion
 
-		public static double? CalculateFileEntropy(byte[] fileBytes)
-		{
-			double? result = null;
-			CancellationHelper.ThrowIfCancelled();
-			ulong uncompressedLength = (ulong)fileBytes.LongLength;
-			if (uncompressedLength > 20)
-			{
-				ulong compressedLength = GetCompressedLength(fileBytes);
-				if (compressedLength > 0)
-				{
-					CancellationHelper.ThrowIfCancelled();
-					result = CalculateRatio(uncompressedLength, compressedLength);
-				}
-			}
+        #region Static Array
 
-			return result;
-		}
+        public static double? CalculateFileEntropy(byte[] fileBytes)
+        {
+            if (fileBytes == null || !fileBytes.Any() || (ulong)fileBytes.Length < minimumSize)
+            {
+                return null;
+            }
 
-		private static ulong GetCompressedLength(byte[] fileBytes)
-		{
-			ulong result = 0;
+            CancellationHelper.ThrowIfCancelled();
 
-			try
-			{
-				using (MemoryStream outStream = new MemoryStream())
-				{
-					using (GZipStream gzip = new GZipStream(outStream, CompressionMode.Compress))
-					{
-						using (MemoryStream inStream = new MemoryStream(fileBytes))
-						{
-							Task copyTask = inStream.CopyToAsync(gzip, chunkSize, CancellationHelper.GetCancellationToken());
-							copyTask.Wait(CancellationHelper.GetCancellationToken());
-							result = (ulong)outStream.Length;
-						}
-					}
-				}
-			}
-			catch
-			{ }
+            ulong uncompressedLength = (ulong)fileBytes.Length;
+            ulong compressedLength = GetCompressedLength(new List<byte[]> { fileBytes });
 
-			return result;
-		}
+            double? result = null;
+            if (compressedLength > 0)
+            {
+                result = CalculateRatio(uncompressedLength, compressedLength);
+            }
+            return result;
+        }
 
-		#endregion
+        #endregion
 
-		private static double CalculateRatio(ulong uncompressedLength, ulong compressedLength)
-		{
-			double result = (double)compressedLength / (double)uncompressedLength;
-			result = result * 100;
+        private static double CalculateRatio(ulong uncompressedLength, ulong compressedLength)
+        {
+            double result = (double)compressedLength / (double)uncompressedLength;
+            result = result * 100;
 
-			if (result > 100)
-			{
-				result = 100;
-			}
+            if (result > 100)
+            {
+                result = 100;
+            }
 
-			return result;
-		}
-	}
+            return result;
+        }
+    }
 }

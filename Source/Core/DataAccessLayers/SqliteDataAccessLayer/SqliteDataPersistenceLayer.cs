@@ -94,7 +94,7 @@ namespace SqliteDataAccessLayer
 				SqlHelper.GetParameter("CertNotBefore", fileProperties.CertNotBefore ),
 				SqlHelper.GetParameter("CertNotAfter", fileProperties.CertNotAfter),
 
-				SqlHelper.GetParameter("Entropy", fileProperties.Entropy ?? 0)
+				SqlHelper.GetParameter("Entropy", fileProperties.Entropy)
 			});
 
 			int count = _dataClient.GetPrevalenceCount(key);
