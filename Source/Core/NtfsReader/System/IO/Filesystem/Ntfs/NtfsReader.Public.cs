@@ -216,6 +216,11 @@ namespace System.IO.Filesystem.Ntfs
 				ulong streamBytesRemaining = stream.Size; //  // This is probably superfluous
 				ulong lastVcn = 0;
 
+				// Bytes at or past the valid data length were never written. Windows reads them as zeros,
+				// but their clusters still hold whatever was on the disk before, often parts of deleted files.
+				ulong validDataLength = stream.InitializedSize;
+				ulong streamOffset = 0;
+
 				foreach (IFragment fragment in stream.Fragments)
 				{
 					if (fragment.Lcn == VIRTUALFRAGMENT)
@@ -229,17 +234,18 @@ namespace System.IO.Filesystem.Ntfs
 					while (clustersToRead > 0)
 					{
 						byte[] chunk;
+						ulong chunkStart = streamOffset;
 
 						if (clustersToRead > MaxClustersToRead)
 						{
-							chunk = rawDisk.ReadClusters(currentLcn, MaxClustersToRead);
+							chunk = ReadValidClusters(currentLcn, MaxClustersToRead, chunkStart >= validDataLength);
 
 							clustersToRead -= MaxClustersToRead;
 							currentLcn += MaxClustersToRead;
 						}
 						else
 						{
-							chunk = rawDisk.ReadClusters(currentLcn, clustersToRead);
+							chunk = ReadValidClusters(currentLcn, clustersToRead, chunkStart >= validDataLength);
 
 							if (chunk.Length != (clustersToRead * rawDisk.ClusterSize))
 							{
@@ -259,8 +265,15 @@ namespace System.IO.Filesystem.Ntfs
 						else if (chunkSize > streamBytesRemaining) { throw new Exception("Need to handle this case."); } //chunkBytesToRead = streamBytesRemaining;								
 
 
+						// The valid data length ends inside this chunk: zero the rest of it.
+						if (chunkStart < validDataLength && validDataLength < chunkStart + chunkBytesToRead)
+						{
+							Array.Clear(chunk, (int)(validDataLength - chunkStart), (int)(chunkStart + chunkBytesToRead - validDataLength));
+						}
+
 						fileBytesRemaining = fileBytesRemaining - chunkBytesToRead;
 						streamBytesRemaining = streamBytesRemaining - chunkBytesToRead; // This is probably superfluous
+						streamOffset += chunkBytesToRead;
 
 						yield return chunk.Take((int)chunkBytesToRead).ToArray();
 					}
@@ -271,6 +284,17 @@ namespace System.IO.Filesystem.Ntfs
 			}
 
 			yield break;
+		}
+
+		/// <summary>
+		/// Read <paramref name="count"/> clusters from the disk, or return zeros without reading when
+		/// they lie wholly past the stream's valid data length: Windows reads those bytes as zeros.
+		/// </summary>
+		private byte[] ReadValidClusters(long lcn, int count, bool pastValidDataLength)
+		{
+			return pastValidDataLength
+				? new byte[count * rawDisk.ClusterSize]
+				: rawDisk.ReadClusters(lcn, count);
 		}
 
 		private static IEnumerable<byte[]> ReadThroughFileSystem(string path)

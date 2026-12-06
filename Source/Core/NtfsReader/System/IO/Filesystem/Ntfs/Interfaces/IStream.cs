@@ -39,6 +39,14 @@ namespace System.IO.Filesystem.Ntfs
     {
         string Name { get; }
         UInt64 Size { get; }
+
+        /// <summary>
+        /// The valid data length. Bytes from here to <see cref="Size"/> were never written:
+        /// Windows reads them as zeros, but their clusters still hold old data.
+        /// Equal to <see cref="Size"/> for most files.
+        /// </summary>
+        UInt64 InitializedSize { get; }
+
         IList<IFragment> Fragments { get; }
     }
 }
