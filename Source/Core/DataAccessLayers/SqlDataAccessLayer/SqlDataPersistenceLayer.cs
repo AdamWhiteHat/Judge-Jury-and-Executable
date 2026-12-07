@@ -7,145 +7,145 @@ using System.Collections.Generic;
 
 namespace SqlDataAccessLayer
 {
-	using FilePropertiesDataObject;
-	using FilePropertiesDataObject.Helpers;
+    using FilePropertiesDataObject;
+    using FilePropertiesDataObject.Helpers;
 
-	public class SqlDataPersistenceLayer : IDataPersistenceLayer
-	{
-		private string _connectionString;
-		private const string TableName = "FileProperties";
+    public class SqlDataPersistenceLayer : IDataPersistenceLayer
+    {
+        private string _connectionString;
+        private const string TableName = "FileProperties";
 
-		public SqlDataPersistenceLayer(string connectionString)
-		{
-			if (string.IsNullOrWhiteSpace(connectionString))
-			{
-				throw new ArgumentException($"Argument {nameof(connectionString)} cannot be null, empty or whitespace.");
-			}
-			_connectionString = connectionString;
+        public SqlDataPersistenceLayer(string connectionString)
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new ArgumentException($"Argument {nameof(connectionString)} cannot be null, empty or whitespace.");
+            }
+            _connectionString = connectionString;
 
-			if (!CheckIfTableExists())
-			{
-				CreateTable();
-			}
-		}
+            if (!CheckIfTableExists())
+            {
+                CreateTable();
+            }
+        }
 
-		public void Dispose()
-		{
-		}
+        public void Dispose()
+        {
+        }
 
-		public bool PersistFileProperties(FileProperties fileProperties)
-		{
-			SqlKey key = new SqlKey(fileProperties.MFTNumber, fileProperties.SequenceNumber, fileProperties.Sha256);
+        public bool PersistFileProperties(FileProperties fileProperties)
+        {
+            SqlKey key = new SqlKey(fileProperties.MFTNumber, fileProperties.SequenceNumber, fileProperties.Sha256);
 
-			List<SqlParameter> sqlParameters = new List<SqlParameter>();
-			sqlParameters.AddRange(key.GetSqlParameters());
+            List<SqlParameter> sqlParameters = new List<SqlParameter>();
+            sqlParameters.AddRange(key.GetSqlParameters());
 
-			sqlParameters.AddRange(new List<SqlParameter>
-			{
-				ParameterHelper.GetParameter("DriveLetter", fileProperties.DriveLetter),
-				ParameterHelper.GetParameter("FullPath",fileProperties.FullPath),
-				ParameterHelper.GetParameter("Filename", fileProperties.FileName),
-				ParameterHelper.GetParameter("Extension", fileProperties.Extension),
-				ParameterHelper.GetParameter("DirectoryLocation", fileProperties.DirectoryLocation),
-				ParameterHelper.GetParameter("Length", fileProperties.Length),
+            sqlParameters.AddRange(new List<SqlParameter>
+            {
+                ParameterHelper.GetParameter("DriveLetter", fileProperties.DriveLetter),
+                ParameterHelper.GetParameter("FullPath",fileProperties.FullPath),
+                ParameterHelper.GetParameter("Filename", fileProperties.FileName),
+                ParameterHelper.GetParameter("Extension", fileProperties.Extension),
+                ParameterHelper.GetParameter("DirectoryLocation", fileProperties.DirectoryLocation),
+                ParameterHelper.GetParameter("Length", fileProperties.Length),
 
-				ParameterHelper.GetParameter("MftTimeCreation", fileProperties.MftTimeCreation),
-				ParameterHelper.GetParameter("MftTimeAccessed", fileProperties.MftTimeAccessed),
-				ParameterHelper.GetParameter("MftTimeModified", fileProperties.MftTimeModified),
-				ParameterHelper.GetParameter("MftTimeMftModified", fileProperties.MftTimeMftModified),
-				ParameterHelper.GetParameter("CreationTime", fileProperties.CreationTime),
-				ParameterHelper.GetParameter("LastAccessTime", fileProperties.LastAccessTime),
-				ParameterHelper.GetParameter("LastWriteTime", fileProperties.LastWriteTime),
+                ParameterHelper.GetParameter("MftTimeCreation", fileProperties.MftTimeCreation),
+                ParameterHelper.GetParameter("MftTimeAccessed", fileProperties.MftTimeAccessed),
+                ParameterHelper.GetParameter("MftTimeModified", fileProperties.MftTimeModified),
+                ParameterHelper.GetParameter("MftTimeMftModified", fileProperties.MftTimeMftModified),
+                ParameterHelper.GetParameter("CreationTime", fileProperties.CreationTime),
+                ParameterHelper.GetParameter("LastAccessTime", fileProperties.LastAccessTime),
+                ParameterHelper.GetParameter("LastWriteTime", fileProperties.LastWriteTime),
 
-				ParameterHelper.GetParameter("Project", fileProperties.Project),
-				ParameterHelper.GetParameter("ProviderItemID", fileProperties.ProviderItemID),
-				ParameterHelper.GetParameter("OriginalFileName", fileProperties.OriginalFileName),
-				ParameterHelper.GetParameter("FileOwner", fileProperties.FileOwner),
-				ParameterHelper.GetParameter("FileVersion", fileProperties.FileVersion),
-				ParameterHelper.GetParameter("FileDescription", fileProperties.FileDescription),
-				ParameterHelper.GetParameter("Trademarks", fileProperties.Trademarks),
-				ParameterHelper.GetParameter("Copyright", fileProperties.Copyright),
-				ParameterHelper.GetParameter("Company", fileProperties.Company),
-				ParameterHelper.GetParameter("ApplicationName", fileProperties.ApplicationName),
-				ParameterHelper.GetParameter("Comment", fileProperties.Comment),
-				ParameterHelper.GetParameter("Title", fileProperties.Title),
-				ParameterHelper.GetParameter("Link", fileProperties.Link),
+                ParameterHelper.GetParameter("Project", fileProperties.Project),
+                ParameterHelper.GetParameter("ProviderItemID", fileProperties.ProviderItemID),
+                ParameterHelper.GetParameter("OriginalFileName", fileProperties.OriginalFileName),
+                ParameterHelper.GetParameter("FileOwner", fileProperties.FileOwner),
+                ParameterHelper.GetParameter("FileVersion", fileProperties.FileVersion),
+                ParameterHelper.GetParameter("FileDescription", fileProperties.FileDescription),
+                ParameterHelper.GetParameter("Trademarks", fileProperties.Trademarks),
+                ParameterHelper.GetParameter("Copyright", fileProperties.Copyright),
+                ParameterHelper.GetParameter("Company", fileProperties.Company),
+                ParameterHelper.GetParameter("ApplicationName", fileProperties.ApplicationName),
+                ParameterHelper.GetParameter("Comment", fileProperties.Comment),
+                ParameterHelper.GetParameter("Title", fileProperties.Title),
+                ParameterHelper.GetParameter("Link", fileProperties.Link),
 
-				ParameterHelper.GetParameter("MimeType", fileProperties.MimeType),
-				ParameterHelper.GetParameter("InternalName", fileProperties.InternalName),
-				ParameterHelper.GetParameter("ProductName", fileProperties.ProductName),
-				ParameterHelper.GetParameter("Language", fileProperties.Language),
-				ParameterHelper.GetParameter("ComputerName", fileProperties.ComputerName),
+                ParameterHelper.GetParameter("MimeType", fileProperties.MimeType),
+                ParameterHelper.GetParameter("InternalName", fileProperties.InternalName),
+                ParameterHelper.GetParameter("ProductName", fileProperties.ProductName),
+                ParameterHelper.GetParameter("Language", fileProperties.Language),
+                ParameterHelper.GetParameter("ComputerName", fileProperties.ComputerName),
 
-				ParameterHelper.GetParameter("Attributes", fileProperties.Attributes),
+                ParameterHelper.GetParameter("Attributes", fileProperties.Attributes),
 
-				ParameterHelper.GetParameter("SHA1",fileProperties.SHA1),
-				ParameterHelper.GetParameter("MD5", fileProperties.MD5 ),
-				ParameterHelper.GetParameter("ImpHash", fileProperties.ImpHash ),
-				ParameterHelper.GetParameter("IsDll", fileProperties.IsDll),
-				ParameterHelper.GetParameter("IsExe", fileProperties.IsExe ),
-				ParameterHelper.GetParameter("IsDriver", fileProperties.IsDriver ),
-				ParameterHelper.GetParameter("IsSigned", fileProperties.IsSigned),
-				ParameterHelper.GetParameter("IsSignatureValid", fileProperties.IsSignatureValid ),
-				ParameterHelper.GetParameter("IsValidCertChain", fileProperties.IsValidCertChain ),
-				ParameterHelper.GetNewParameterByType("BinaryType", fileProperties.BinaryType.GetValueOrDefault(), SqlDbType.Int),
-				ParameterHelper.GetNewParameterByType("CompileDate", fileProperties.CompileDate.GetValueOrDefault(), SqlDbType.DateTime2),
-				ParameterHelper.GetParameter("IsTrusted", fileProperties.IsTrusted),
+                ParameterHelper.GetParameter("SHA1",fileProperties.SHA1),
+                ParameterHelper.GetParameter("MD5", fileProperties.MD5 ),
+                ParameterHelper.GetParameter("ImpHash", fileProperties.ImpHash ),
+                ParameterHelper.GetParameter("IsDll", fileProperties.IsDll),
+                ParameterHelper.GetParameter("IsExe", fileProperties.IsExe ),
+                ParameterHelper.GetParameter("IsDriver", fileProperties.IsDriver ),
+                ParameterHelper.GetParameter("IsSigned", fileProperties.IsSigned),
+                ParameterHelper.GetParameter("IsSignatureValid", fileProperties.IsSignatureValid ),
+                ParameterHelper.GetParameter("IsValidCertChain", fileProperties.IsValidCertChain ),
+                ParameterHelper.GetNewParameterByType("BinaryType", fileProperties.BinaryType.GetValueOrDefault(), SqlDbType.Int),
+                ParameterHelper.GetNewParameterByType("CompileDate", fileProperties.CompileDate.GetValueOrDefault(), SqlDbType.DateTime2),
+                ParameterHelper.GetParameter("IsTrusted", fileProperties.IsTrusted),
 
-				ParameterHelper.GetParameter("CertSubject", fileProperties.CertSubject),
-				ParameterHelper.GetParameter("CertIssuer", fileProperties.CertIssuer),
-				ParameterHelper.GetParameter("CertSerialNumber", fileProperties.CertSerialNumber),
-				ParameterHelper.GetParameter("CertThumbprint", fileProperties.CertThumbprint),
-				ParameterHelper.GetParameter("CertNotBefore", fileProperties.CertNotBefore ),
-				ParameterHelper.GetParameter("CertNotAfter", fileProperties.CertNotAfter),
+                ParameterHelper.GetParameter("CertSubject", fileProperties.CertSubject),
+                ParameterHelper.GetParameter("CertIssuer", fileProperties.CertIssuer),
+                ParameterHelper.GetParameter("CertSerialNumber", fileProperties.CertSerialNumber),
+                ParameterHelper.GetParameter("CertThumbprint", fileProperties.CertThumbprint),
+                ParameterHelper.GetParameter("CertNotBefore", fileProperties.CertNotBefore ),
+                ParameterHelper.GetParameter("CertNotAfter", fileProperties.CertNotAfter),
 
-				ParameterHelper.GetParameter("Entropy", fileProperties.Entropy)
-			});
+                ParameterHelper.GetNewParameterByType("Entropy", fileProperties.Entropy, SqlDbType.Float)
+            });
 
-			return InsertIntoDB(fileProperties, key, sqlParameters);
-		}
+            return InsertIntoDB(fileProperties, key, sqlParameters);
+        }
 
-		private string GetExistingYaraRules(SqlKey key)
-		{
-			string queryText = $"SELECT TOP 1 [YaraRulesMatched] FROM [{TableName}] WHERE {key.GetWhereClause()} AND [YaraRulesMatched] IS NOT NULL";
+        private string GetExistingYaraRules(SqlKey key)
+        {
+            string queryText = $"SELECT TOP 1 [YaraRulesMatched] FROM [{TableName}] WHERE {key.GetWhereClause()} AND [YaraRulesMatched] IS NOT NULL";
 
-			return (string)ExecuteScalar(queryText, key.GetSqlParameters());
-		}
+            return (string)ExecuteScalar(queryText, key.GetSqlParameters());
+        }
 
-		private bool InsertIntoDB(FileProperties fileProperties, SqlKey key, List<SqlParameter> sqlParameters)
-		{
-			string updateText = string.Empty;
+        private bool InsertIntoDB(FileProperties fileProperties, SqlKey key, List<SqlParameter> sqlParameters)
+        {
+            string updateText = string.Empty;
 
-			if (!string.IsNullOrWhiteSpace(fileProperties.YaraMatchedRules))
-			{
-				List<string> newYaraMatchedRules = new List<string>();
+            if (!string.IsNullOrWhiteSpace(fileProperties.YaraMatchedRules))
+            {
+                List<string> newYaraMatchedRules = new List<string>();
 
-				string currentYaraRulesMatchedValue = GetExistingYaraRules(key);
-				if (currentYaraRulesMatchedValue != null)
-				{
-					newYaraMatchedRules.AddRange(YaraHelper.ParseDelimitedRulesString(currentYaraRulesMatchedValue));
-				}
+                string currentYaraRulesMatchedValue = GetExistingYaraRules(key);
+                if (currentYaraRulesMatchedValue != null)
+                {
+                    newYaraMatchedRules.AddRange(YaraHelper.ParseDelimitedRulesString(currentYaraRulesMatchedValue));
+                }
 
-				newYaraMatchedRules.AddRange(YaraHelper.ParseDelimitedRulesString(fileProperties.YaraMatchedRules));
+                newYaraMatchedRules.AddRange(YaraHelper.ParseDelimitedRulesString(fileProperties.YaraMatchedRules));
 
-				string newYaraRulesMatchedValue = YaraHelper.FormatDelimitedRulesString(newYaraMatchedRules);
+                string newYaraRulesMatchedValue = YaraHelper.FormatDelimitedRulesString(newYaraMatchedRules);
 
-				SqlParameter yaraMatchedValueParameter = ParameterHelper.GetNewStringParameter("YaraRulesMatched", newYaraRulesMatchedValue);
-				sqlParameters.Add(yaraMatchedValueParameter);
+                SqlParameter yaraMatchedValueParameter = ParameterHelper.GetNewStringParameter("YaraRulesMatched", newYaraRulesMatchedValue);
+                sqlParameters.Add(yaraMatchedValueParameter);
 
-				updateText = $"UPDATE [{TableName}] SET [YaraRulesMatched] = {yaraMatchedValueParameter.ParameterName} WHERE {key.GetWhereClause()}";
-			}
+                updateText = $"UPDATE [{TableName}] SET [YaraRulesMatched] = {yaraMatchedValueParameter.ParameterName} WHERE {key.GetWhereClause()}";
+            }
 
-			string columnNames = sqlParameters.AsColumnString();
-			string values = sqlParameters.AsValuesString();
+            string columnNames = sqlParameters.AsColumnString();
+            string values = sqlParameters.AsValuesString();
 
-			string insertStatement =
-				$@"	INSERT INTO [{TableName}] 
+            string insertStatement =
+                $@"	INSERT INTO [{TableName}] 
 					({columnNames},[PrevalenceCount],[DateSeen]) 
 					VALUES 
 					({values},1,GETDATE())";
 
-			string commandText =
+            string commandText =
 $@"DECLARE @PREVALENCECOUNT INT;
 SET @PREVALENCECOUNT = ( SELECT [PrevalenceCount] FROM [{TableName}] WHERE {key.GetWhereClause()} )
 SET @PREVALENCECOUNT = @PREVALENCECOUNT + 1;
@@ -159,12 +159,12 @@ BEGIN
 	{insertStatement}
 END
 ";
-			return ExecNonQuery(commandText, sqlParameters);
-		}
+            return ExecNonQuery(commandText, sqlParameters);
+        }
 
-		private bool CheckIfTableExists()
-		{
-			string commandText =
+        private bool CheckIfTableExists()
+        {
+            string commandText =
 $@"
 IF EXISTS ( 
 	SELECT [TABLE_SCHEMA] 
@@ -176,18 +176,18 @@ ELSE
 ( SELECT 0 )
 ";
 
-			object result = ExecuteScalar(commandText, null);
-			if (result != null)
-			{
-				int resultValue = (int)result;
-				return (resultValue == 1);
-			}
-			return false;
-		}
+            object result = ExecuteScalar(commandText, null);
+            if (result != null)
+            {
+                int resultValue = (int)result;
+                return (resultValue == 1);
+            }
+            return false;
+        }
 
-		private bool CreateTable()
-		{
-			string commandText =
+        private bool CreateTable()
+        {
+            string commandText =
 $@"
 CREATE TABLE [{TableName}] (
     [MFTNumber]          BIGINT         NOT NULL,
@@ -250,53 +250,53 @@ CREATE TABLE [{TableName}] (
     CONSTRAINT [PK_FileProperties] PRIMARY KEY ([MFTNumber], [SequenceNumber], [SHA256])
 );
 ";
-			ExecNonQuery(commandText, null);
+            ExecNonQuery(commandText, null);
 
-			return true;
-		}
+            return true;
+        }
 
-		private bool ExecNonQuery(string commandText, List<SqlParameter> sqlParameters)
-		{
-			try
-			{
-				using (SqlCommand sqlCommand = new SqlCommand(commandText))
-				{
-					if (sqlParameters != null && sqlParameters.Any())
-					{
-						sqlCommand.Parameters.AddRange(sqlParameters.ToArray());
-					}
-					bool result = SQLHelper.ExecuteNonQuery(_connectionString, sqlCommand);
-					return result;
-				}
-			}
-			catch (Exception ex)
-			{
-				SQLHelper.LogException(nameof(PersistFileProperties), commandText, ex);
-			}
+        private bool ExecNonQuery(string commandText, List<SqlParameter> sqlParameters)
+        {
+            try
+            {
+                using (SqlCommand sqlCommand = new SqlCommand(commandText))
+                {
+                    if (sqlParameters != null && sqlParameters.Any())
+                    {
+                        sqlCommand.Parameters.AddRange(sqlParameters.ToArray());
+                    }
+                    bool result = SQLHelper.ExecuteNonQuery(_connectionString, sqlCommand);
+                    return result;
+                }
+            }
+            catch (Exception ex)
+            {
+                SQLHelper.LogException(nameof(PersistFileProperties), commandText, ex);
+            }
 
-			return false;
-		}
+            return false;
+        }
 
-		private object ExecuteScalar(string commandText, IEnumerable<SqlParameter> sqlParameters)
-		{
-			try
-			{
-				using (SqlCommand sqlCommand = new SqlCommand(commandText))
-				{
-					if (sqlParameters != null && sqlParameters.Any())
-					{
-						sqlCommand.Parameters.AddRange(sqlParameters.ToArray());
-					}
-					object result = SQLHelper.ExecuteScalar(_connectionString, sqlCommand);
-					return result;
-				}
-			}
-			catch (Exception ex)
-			{
-				SQLHelper.LogException(nameof(PersistFileProperties), commandText, ex);
-			}
+        private object ExecuteScalar(string commandText, IEnumerable<SqlParameter> sqlParameters)
+        {
+            try
+            {
+                using (SqlCommand sqlCommand = new SqlCommand(commandText))
+                {
+                    if (sqlParameters != null && sqlParameters.Any())
+                    {
+                        sqlCommand.Parameters.AddRange(sqlParameters.ToArray());
+                    }
+                    object result = SQLHelper.ExecuteScalar(_connectionString, sqlCommand);
+                    return result;
+                }
+            }
+            catch (Exception ex)
+            {
+                SQLHelper.LogException(nameof(PersistFileProperties), commandText, ex);
+            }
 
-			return null;
-		}
-	}
+            return null;
+        }
+    }
 }
