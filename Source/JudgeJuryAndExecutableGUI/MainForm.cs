@@ -35,6 +35,7 @@ namespace JudgeJuryAndExecutableGUI
         private CancellationToken cancelToken;
         private Toggle ProcessingToggle = null;
         private DateTime enumerationStart;
+        private string sqliteAppendConfirmedPath = null;
 
         private int mainformWidth_Previous = 0;
         private int mainformMinimumHeight_Collapsed = 0;
@@ -275,6 +276,7 @@ namespace JudgeJuryAndExecutableGUI
                 }
 
                 string fileExistsMessage = "The {0} file \"{1}\" already exists!\nOverwrite it?";
+                string persistenceMessage = null;
 
                 IDataPersistenceLayer dataPersistenceLayer = null;
                 if (radioPersistenceCSV.Checked)
@@ -291,15 +293,27 @@ namespace JudgeJuryAndExecutableGUI
                 }
                 else if (radioPersistenceSqlite.Checked)
                 {
-                    if (File.Exists(tbPersistenceParameter.Text))
+                    // An existing SQLite DB is added to, not overwritten (see SqliteDataPersistenceLayer.PersistFileProperties).
+                    // Ask only if the user has not already said yes to adding to this DB (see tbPersistenceParameter_TextChanged).
+                    string sqliteFile = tbPersistenceParameter.Text;
+                    if (File.Exists(sqliteFile))
                     {
-                        if (MessageBox.Show(string.Format(fileExistsMessage, "SQLite", tbPersistenceParameter.Text), MsgBox_TitleBarText, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.No)
+                        if (!string.Equals(sqliteFile, sqliteAppendConfirmedPath, StringComparison.OrdinalIgnoreCase))
                         {
-                            ProcessingToggle.SetState(ToggleState.Ready);
-                            return;
+                            if (MessageBox.Show($"The SQLite DB \"{sqliteFile}\" already exists.\nAdd the scanned files to it?", MsgBox_TitleBarText, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.No)
+                            {
+                                ProcessingToggle.SetState(ToggleState.Ready);
+                                return;
+                            }
+                            sqliteAppendConfirmedPath = sqliteFile;
                         }
+                        persistenceMessage = $"Adding to the existing SQLite DB: \"{sqliteFile}\" (files already in it get their PrevalenceCount increased)";
                     }
-                    dataPersistenceLayer = new SqliteDataPersistenceLayer(tbPersistenceParameter.Text);
+                    else
+                    {
+                        persistenceMessage = $"Creating a new SQLite DB: \"{sqliteFile}\"";
+                    }
+                    dataPersistenceLayer = new SqliteDataPersistenceLayer(sqliteFile);
                 }
                 else if (radioPersistenceSqlServer.Checked)
                 {
@@ -342,6 +356,10 @@ namespace JudgeJuryAndExecutableGUI
                 {
                     Log.ToUI(Environment.NewLine);
                     Log.ToAll($"Beginning Enumeration of folder: \"{parameters.SelectedFolder}\"");
+                    if (persistenceMessage != null)
+                    {
+                        Log.ToAll(persistenceMessage);
+                    }
                     Log.ToAll("Parsing MFT. (This may take a few minutes)");
                     FileEnumerator.LaunchFileEnumerator(parameters);
                 }
@@ -1027,7 +1045,11 @@ namespace JudgeJuryAndExecutableGUI
                         MessageBoxIcon.Warning);
 
 
-                if (mbResut == DialogResult.No)
+                if (mbResut == DialogResult.Yes)
+                {
+                    sqliteAppendConfirmedPath = tbPersistenceParameter.Text;
+                }
+                else if (mbResut == DialogResult.No)
                 {
                     tbPersistenceParameter.Clear();
                     tbPersistenceParameter.AppendText(newProposedFilename);
