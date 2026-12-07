@@ -18,7 +18,8 @@ namespace FilePropertiesEnumerator
 
         private static string[] IgnoreTheseRootDirectories = Properties.Settings.Default.IgnoreTheseRootDirectories.Cast<string>().ToArray();
 
-        private static NtfsNodeAttributes ExcludeAttributes = (NtfsNodeAttributes.Device | NtfsNodeAttributes.Directory | NtfsNodeAttributes.ReparsePoint | NtfsNodeAttributes.SparseFile);
+        // Sparse files are not excluded: NtfsReader.ReadFileSafe reads them through the file system.
+        private static NtfsNodeAttributes ExcludeAttributes = (NtfsNodeAttributes.Device | NtfsNodeAttributes.Directory | NtfsNodeAttributes.ReparsePoint);
 
         private static char[] DirectorySeperatorChars = new char[]
         {
@@ -115,7 +116,7 @@ namespace FilePropertiesEnumerator
                     ntfsReader = new NtfsReader(driveToAnalyze, RetrieveMode.All);
 
                     mftNodes = ntfsReader.GetNodes(driveToAnalyze.Name)
-                                        .Where(node => (node.Attributes & ExcludeAttributes) == 0) // ExcludeAttributes = Device | Directory | ReparsePoint | SparseFile
+                                        .Where(node => (node.Attributes & ExcludeAttributes) == 0) // ExcludeAttributes = Device | Directory | ReparsePoint
                                         .Where(node => FileMatchesPattern(node.FullName, parameters.SearchPatterns));
                     //.OrderByDescending(n => n.Size);
 
