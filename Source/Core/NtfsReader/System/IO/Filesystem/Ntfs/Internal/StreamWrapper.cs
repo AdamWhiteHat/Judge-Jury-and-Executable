@@ -75,6 +75,15 @@ namespace System.IO.Filesystem.Ntfs.Internal
 			}
 		}
 
+		public UInt64 InitializedSize
+		{
+			get
+			{
+				Stream stream = _reader._streams[_parentNode.NodeIndex][_streamIndex];
+				return Math.Min(stream.InitializedSize, stream.Size);
+			}
+		}
+
 		public IList<IFragment> Fragments
 		{
 			get

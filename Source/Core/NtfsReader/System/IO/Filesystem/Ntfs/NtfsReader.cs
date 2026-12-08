@@ -608,6 +608,10 @@ namespace System.IO.Filesystem.Ntfs
 						else if (stream.Size == 0)
 						{ stream.Size = nonResidentAttribute->DataSize; }
 
+						// Only the attribute instance that starts at VCN 0 carries the sizes.
+						if (nonResidentAttribute->StartingVcn == 0)
+						{ stream.InitializedSize = nonResidentAttribute->InitializedSize; }
+
 						//we need the fragment of the MFTNode so retrieve them this time
 						//even if fragments aren't normally read
 						if (isMftNode || (_retrieveMode & RetrieveMode.Fragments) == RetrieveMode.Fragments)
