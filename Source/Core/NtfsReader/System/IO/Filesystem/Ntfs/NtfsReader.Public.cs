@@ -189,8 +189,9 @@ namespace System.IO.Filesystem.Ntfs
 		public IEnumerable<byte[]> ReadFileSafe(INode node)
 		{
 			// The clusters of a compressed or encrypted file hold compressed data or ciphertext, not the
-			// file's contents, so read those files through the file system instead.
-			if ((node.Attributes & (Attributes.Compressed | Attributes.Encrypted)) != 0)
+			// file's contents, and the holes of a sparse file have no clusters (they read as zeros), which
+			// the cluster reads below don't handle. So read those files through the file system instead.
+			if ((node.Attributes & (Attributes.Compressed | Attributes.Encrypted | Attributes.SparseFile)) != 0)
 			{
 				foreach (byte[] chunk in ReadThroughFileSystem(node.FullName))
 				{
