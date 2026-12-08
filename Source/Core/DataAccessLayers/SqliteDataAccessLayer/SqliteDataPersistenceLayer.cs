@@ -100,6 +100,12 @@ namespace SqliteDataAccessLayer
 			int count = _dataClient.GetPrevalenceCount(key);
 			if (count == -1)
 			{
+				// A new row carries the file's YARA matches, as in the SQL Server and CSV outputs. Without this, the matches
+				// from a file's first scan were lost, and only matches found by later scans were stored.
+				if (!string.IsNullOrWhiteSpace(fileProperties.YaraMatchedRules))
+				{
+					sqlParameters.Add(SqlHelper.GetParameter("YaraRulesMatched", fileProperties.YaraMatchedRules));
+				}
 				_dataClient.InsertRow(sqlParameters);
 				return true;
 			}
