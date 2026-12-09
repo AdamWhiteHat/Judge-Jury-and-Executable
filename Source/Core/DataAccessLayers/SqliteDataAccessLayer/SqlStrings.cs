@@ -18,7 +18,7 @@ namespace SqliteDataAccessLayer
 		   "INSERT INTO [FileProperties] ({0},[PrevalenceCount],[DateSeen]) VALUES ({1},1,date('now'))";
 
 		public static string SelectYaraRules =
-            "SELECT TOP 1 [YaraRulesMatched] FROM [FileProperties] WHERE [SHA256] = @SHA256 AND [MFTNumber] = @MFTNumber AND [SequenceNumber] = @SequenceNumber AND [YaraRulesMatched] IS NOT NULL";
+            "SELECT [YaraRulesMatched] FROM [FileProperties] WHERE [SHA256] = @SHA256 AND [MFTNumber] = @MFTNumber AND [SequenceNumber] = @SequenceNumber AND [YaraRulesMatched] IS NOT NULL LIMIT 1";
 
 		public static string UpdateYaraRules =
             "UPDATE [FileProperties] SET [YaraRulesMatched] = {0} WHERE [SHA256] = @SHA256 AND [MFTNumber] = @MFTNumber AND [SequenceNumber] = @SequenceNumber";
