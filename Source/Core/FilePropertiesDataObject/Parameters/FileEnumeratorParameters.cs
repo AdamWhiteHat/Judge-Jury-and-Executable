@@ -9,6 +9,8 @@ using Logging;
 
 namespace FilePropertiesDataObject.Parameters
 {
+    public delegate void ReportExceptionDelegate(string location, string commandText, Exception ex);
+
     public class FileEnumeratorParameters
     {
         public CancellationToken CancelToken { get; set; }
@@ -23,7 +25,7 @@ namespace FilePropertiesDataObject.Parameters
         public Action<string> ReportOutputFunction { get; set; }
         public Action<string> LogOutputFunction { get; set; }
         public Action<FileEnumeratorReport> ReportResultsFunction { get; set; }
-        public Action<string, string, Exception> ReportExceptionFunction { get; set; }
+        public ReportExceptionDelegate ReportExceptionFunction { get; set; }
         public LoggingVerbosity LoggingVerbosity { get; set; }
 
         public Action<string> ReportAndLogOutputFunction
@@ -52,7 +54,7 @@ namespace FilePropertiesDataObject.Parameters
                                         Action<string> reportOutputFunction,
                                         Action<string> logOutputFunction,
                                         Action<FileEnumeratorReport> reportResultsFunction,
-                                        Action<string, string, Exception> reportExceptionFunction,
+                                        ReportExceptionDelegate reportExceptionFunction,
                                         LoggingVerbosity loggingVerbosity = LoggingVerbosity.Standard
                                         )
         {
