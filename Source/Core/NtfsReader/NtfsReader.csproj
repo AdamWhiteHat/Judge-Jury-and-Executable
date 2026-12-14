@@ -29,8 +29,8 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<MajorVersion Condition=" '$(MajorVersion)' == '' ">9</MajorVersion>
-		<MinorVersion Condition=" '$(MinorVersion)' == '' ">1</MinorVersion>
+		<MajorVersion Condition=" '$(MajorVersion)' == '' ">10</MajorVersion>
+		<MinorVersion Condition=" '$(MinorVersion)' == '' ">0</MinorVersion>
 		<PatchVersion Condition=" '$(PatchVersion)' == '' ">0</PatchVersion>
 			
 		<ProductVersion>$(MajorVersion).$(MinorVersion).$(PatchVersion)</ProductVersion>
