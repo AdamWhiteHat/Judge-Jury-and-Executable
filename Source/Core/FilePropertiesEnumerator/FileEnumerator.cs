@@ -47,21 +47,21 @@ namespace FilePropertiesEnumerator
                 // Accessing antecedent.Result on a faulted/cancelled task throws, which would skip
                 // ReportResultsFunction and leave the UI stuck in its "processing" state.
                 Task reportResultsTask = enumerationTask.ContinueWith((antecedent) =>
-                {
-                    FileEnumeratorReport report;
-                    if (antecedent.Status == TaskStatus.RanToCompletion)
                     {
-                        report = antecedent.Result;
-                    }
-                    else
-                    {
-                        if (antecedent.IsFaulted)
+                        FileEnumeratorReport report;
+                        if (antecedent.Status == TaskStatus.RanToCompletion)
                         {
-                            parameters.ReportExceptionFunction.Invoke(nameof(LaunchFileEnumerator), string.Empty, antecedent.Exception.GetBaseException());
+                            report = antecedent.Result;
                         }
-                        report = new FileEnumeratorReport(new List<FailSuccessCount>());
-                    }
-                    parameters.ReportResultsFunction(report);
+                        else
+                        {
+                            if (antecedent.IsFaulted)
+                            {
+                                parameters.ReportExceptionFunction.Invoke(nameof(LaunchFileEnumerator), string.Empty, antecedent.Exception.GetBaseException());
+                            }
+                            report = new FileEnumeratorReport(new List<FailSuccessCount>());
+                        }
+                        parameters.ReportResultsFunction(report);
                 }, TaskScheduler.Default);
             }
             else
@@ -113,9 +113,9 @@ namespace FilePropertiesEnumerator
                         throw new DriveNotFoundException("Drive not ready.");
                     }
 
-                    ntfsReader = new NtfsReader(driveToAnalyze, RetrieveMode.All);
+                    ntfsReader = new NtfsReader(driveToAnalyze, RetrieveMode.All, parameters.CancelToken);
 
-                    mftNodes = ntfsReader.GetNodes(driveToAnalyze.Name)
+                    mftNodes = ntfsReader.GetNodes(driveToAnalyze.Name, parameters.CancelToken)
                                         .Where(node => (node.Attributes & ExcludeAttributes) == 0) // ExcludeAttributes = Device | Directory | ReparsePoint
                                         .Where(node => FileMatchesPattern(node.FullName, parameters.SearchPatterns));
                     //.OrderByDescending(n => n.Size);

@@ -31,7 +31,7 @@ namespace JudgeJuryAndExecutableGUI
 
     public partial class MainForm : Form
     {
-        private CancellationTokenSource cancelTokenSource = new CancellationTokenSource();
+        private CancellationTokenSource cancelTokenSource = null;
         private CancellationToken cancelToken;
         private Toggle ProcessingToggle = null;
         private DateTime enumerationStart;
@@ -251,17 +251,14 @@ namespace JudgeJuryAndExecutableGUI
             }
         }
 
-
         private void BeginScanning()
         {
             if (ProcessingToggle.CurrentState == ToggleState.Active)
             {
-                btnSearch.Enabled = false;
                 ProcessingToggle.SetState(ToggleState.Inactive);
             }
             else if (ProcessingToggle.CurrentState == ToggleState.Ready)
             {
-                btnSearch.Enabled = false;
                 ProcessingToggle.SetState(ToggleState.Active);
 
                 bool calculateEntropy = checkboxCalculateEntropy.Checked;
@@ -403,8 +400,14 @@ namespace JudgeJuryAndExecutableGUI
 
         private void ActivationBehavior()
         {
+            if (cancelTokenSource != null)
+            {
+                cancelTokenSource.Dispose();
+                cancelTokenSource = null;
+            }
             cancelTokenSource = new CancellationTokenSource();
             cancelToken = cancelTokenSource.Token;
+            cancelToken.Register(() => SetUiState(true));
             SetUiState(false);
         }
 
