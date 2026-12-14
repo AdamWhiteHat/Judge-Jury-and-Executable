@@ -1,90 +1,110 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace FilePropertiesDataObject.Helpers
 {
 	public static class VerifyTrustHelper
 	{
+		private static readonly Guid WINTRUST_ACTION_GENERIC_VERIFY_V2 = new Guid("{00AAC56B-CD44-11d0-8CC2-00C04FC295EE}");
+
 		public static bool IsTrusted(string fileName)
 		{
-			return WinVerifyTrust(fileName) == 0;
+			return GetTrustResult(fileName) == 0;
 		}
 
 		#region Private Members
 
-		private static uint WinVerifyTrust(string fileName)
+		/// <summary>
+		/// Calls WinVerifyTrust on the signature embedded in the file.
+		/// Returns 0 when the file is trusted, otherwise the HRESULT (e.g. TRUST_E_NOSIGNATURE).
+		/// </summary>
+		private static uint GetTrustResult(string fileName)
 		{
-			Guid wintrust_action_generic_verify_v2 = new Guid("{00AAC56B-CD44-11d0-8CC2-00C04FC295EE}");
-			uint result = 0;
-			using (WINTRUST_FILE_INFO fileInfo = new WINTRUST_FILE_INFO(fileName, Guid.Empty))
-			using (UnmanagedPointer guidPtr = new UnmanagedPointer(Marshal.AllocHGlobal(Marshal.SizeOf(typeof(Guid))), AllocMethod.HGlobal))
-			using (UnmanagedPointer wvtDataPtr = new UnmanagedPointer(Marshal.AllocHGlobal(Marshal.SizeOf(typeof(WINTRUST_DATA))), AllocMethod.HGlobal))
+			if (string.IsNullOrEmpty(fileName))
 			{
-				WINTRUST_DATA data = new WINTRUST_DATA(fileInfo);
-				IntPtr pGuid = guidPtr;
-				IntPtr pData = wvtDataPtr;
-				Marshal.StructureToPtr(wintrust_action_generic_verify_v2, pGuid, true);
-				Marshal.StructureToPtr(data, pData, true);
-				result = WinVerifyTrust(IntPtr.Zero, pGuid, pData);
+				throw new ArgumentNullException(nameof(fileName));
 			}
-			return result;
+
+			WINTRUST_FILE_INFO fileInfo = new WINTRUST_FILE_INFO()
+			{
+				cbStruct = (uint)Marshal.SizeOf(typeof(WINTRUST_FILE_INFO)),
+				pcwszFilePath = fileName,
+				hFile = IntPtr.Zero,
+				pgKnownSubject = IntPtr.Zero
+			};
+
+			// WINTRUST_DATA points at the file info through an unmanaged pointer, so the file info
+			// (and the native copy of its path string) has to be marshaled by hand and freed by hand.
+			IntPtr pFileInfo = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(WINTRUST_FILE_INFO)));
+			bool fileInfoMarshaled = false;
+			try
+			{
+				Marshal.StructureToPtr(fileInfo, pFileInfo, false);
+				fileInfoMarshaled = true;
+
+				WINTRUST_DATA data = new WINTRUST_DATA()
+				{
+					cbStruct = (uint)Marshal.SizeOf(typeof(WINTRUST_DATA)),
+					pPolicyCallbackData = IntPtr.Zero,
+					pSIPClientData = IntPtr.Zero,
+					dwUIChoice = UiChoice.NoUI,
+					fdwRevocationChecks = RevocationCheckFlags.None,
+					dwUnionChoice = UnionChoice.File,
+					pInfoStruct = pFileInfo,
+					// Ignore: WinVerifyTrust keeps no state, so no StateAction.Close call is needed.
+					dwStateAction = StateAction.Ignore,
+					hWVTStateData = IntPtr.Zero,
+					pwszURLReference = IntPtr.Zero,
+					dwProvFlags = TrustProviderFlags.Safer,
+					dwUIContext = UIContext.Execute
+				};
+
+				Guid action = WINTRUST_ACTION_GENERIC_VERIFY_V2;
+				return WinVerifyTrust(IntPtr.Zero, ref action, ref data);
+			}
+			finally
+			{
+				if (fileInfoMarshaled)
+				{
+					// Frees the native copy of pcwszFilePath that StructureToPtr allocated.
+					Marshal.DestroyStructure(pFileInfo, typeof(WINTRUST_FILE_INFO));
+				}
+				Marshal.FreeHGlobal(pFileInfo);
+			}
 		}
 
-		[DllImport("Wintrust.dll", PreserveSig = true, SetLastError = false)]
-		private static extern uint WinVerifyTrust(IntPtr hWnd, IntPtr pgActionID, IntPtr pWinTrustData);
-		private struct WINTRUST_FILE_INFO : IDisposable
+		[DllImport("wintrust.dll", ExactSpelling = true, PreserveSig = true, SetLastError = false)]
+		private static extern uint WinVerifyTrust(IntPtr hWnd, [In] ref Guid pgActionID, [In, Out] ref WINTRUST_DATA pWVTData);
+
+		[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+		private struct WINTRUST_FILE_INFO
 		{
-			public WINTRUST_FILE_INFO(string fileName, Guid subject)
-			{
-				cbStruct = (uint)Marshal.SizeOf(typeof(WINTRUST_FILE_INFO));
-				pcwszFilePath = fileName;
-
-				if (subject != Guid.Empty)
-				{
-					pgKnownSubject = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(Guid)));
-					Marshal.StructureToPtr(subject, pgKnownSubject, true);
-				}
-				else
-				{
-					pgKnownSubject = IntPtr.Zero;
-				}
-
-				hFile = IntPtr.Zero;
-			}
-
 			public uint cbStruct;
-			[MarshalAs(UnmanagedType.LPTStr)]
+			[MarshalAs(UnmanagedType.LPWStr)]
 			public string pcwszFilePath;
 			public IntPtr hFile;
 			public IntPtr pgKnownSubject;
-
-			#region IDisposable Members
-			public void Dispose()
-			{
-				Dispose(true);
-			}
-			private void Dispose(bool disposing)
-			{
-				if (pgKnownSubject != IntPtr.Zero)
-				{
-					Marshal.DestroyStructure(this.pgKnownSubject, typeof(Guid));
-					Marshal.FreeHGlobal(this.pgKnownSubject);
-				}
-			}
-
-			#endregion
-
 		}
 
-		private enum AllocMethod
+		// Blittable (only integers, enums and pointers), so it is pinned and passed directly
+		// to WinVerifyTrust with nothing allocated or copied.
+		[StructLayout(LayoutKind.Sequential)]
+		private struct WINTRUST_DATA
 		{
-			HGlobal,
-			CoTaskMem
-		};
+			public uint cbStruct;
+			public IntPtr pPolicyCallbackData;
+			public IntPtr pSIPClientData;
+			public UiChoice dwUIChoice;
+			public RevocationCheckFlags fdwRevocationChecks;
+			public UnionChoice dwUnionChoice;
+			public IntPtr pInfoStruct;
+			public StateAction dwStateAction;
+			public IntPtr hWVTStateData;
+			public IntPtr pwszURLReference;
+			public TrustProviderFlags dwProvFlags;
+			public UIContext dwUIContext;
+		}
+
 		private enum UnionChoice
 		{
 			File = 1,
@@ -133,106 +153,6 @@ namespace FilePropertiesDataObject.Helpers
 			Install
 		};
 
-		[StructLayout(LayoutKind.Sequential)]
-		private struct WINTRUST_DATA : IDisposable
-		{
-			public WINTRUST_DATA(WINTRUST_FILE_INFO fileInfo)
-			{
-				this.cbStruct = (uint)Marshal.SizeOf(typeof(WINTRUST_DATA));
-				pInfoStruct = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(WINTRUST_FILE_INFO)));
-				Marshal.StructureToPtr(fileInfo, pInfoStruct, false);
-				this.dwUnionChoice = UnionChoice.File;
-				pPolicyCallbackData = IntPtr.Zero;
-				pSIPCallbackData = IntPtr.Zero;
-				dwUIChoice = UiChoice.NoUI;
-				fdwRevocationChecks = RevocationCheckFlags.None;
-				dwStateAction = StateAction.Ignore;
-				hWVTStateData = IntPtr.Zero;
-				pwszURLReference = IntPtr.Zero;
-				dwProvFlags = TrustProviderFlags.Safer;
-				dwUIContext = UIContext.Execute;
-			}
-
-			public uint cbStruct;
-			public IntPtr pPolicyCallbackData;
-			public IntPtr pSIPCallbackData;
-			public UiChoice dwUIChoice;
-			public RevocationCheckFlags fdwRevocationChecks;
-			public UnionChoice dwUnionChoice;
-			public IntPtr pInfoStruct;
-			public StateAction dwStateAction;
-			public IntPtr hWVTStateData;
-			private IntPtr pwszURLReference;
-			public TrustProviderFlags dwProvFlags;
-			public UIContext dwUIContext;
-
-			#region IDisposable Members
-			public void Dispose()
-			{
-				Dispose(true);
-			}
-			private void Dispose(bool disposing)
-			{
-				if (dwUnionChoice == UnionChoice.File)
-				{
-					WINTRUST_FILE_INFO info = new WINTRUST_FILE_INFO();
-					Marshal.PtrToStructure(pInfoStruct, info);
-					info.Dispose();
-					Marshal.DestroyStructure(pInfoStruct, typeof(WINTRUST_FILE_INFO));
-				}
-				Marshal.FreeHGlobal(pInfoStruct);
-			}
-
-			#endregion
-		}
-		private sealed class UnmanagedPointer : IDisposable
-		{
-			private IntPtr m_ptr;
-			private AllocMethod m_meth;
-			public UnmanagedPointer(IntPtr ptr, AllocMethod method)
-			{
-				m_meth = method;
-				m_ptr = ptr;
-			}
-			~UnmanagedPointer()
-			{
-				Dispose(false);
-			}
-
-			#region IDisposable Members
-			private void Dispose(bool disposing)
-			{
-				if (m_ptr != IntPtr.Zero)
-				{
-					if (m_meth == AllocMethod.HGlobal)
-					{
-						Marshal.FreeHGlobal(m_ptr);
-					}
-					else if (m_meth == AllocMethod.CoTaskMem)
-					{
-						Marshal.FreeCoTaskMem(m_ptr);
-					}
-					m_ptr = IntPtr.Zero;
-				}
-				if (disposing)
-				{
-					GC.SuppressFinalize(this);
-				}
-			}
-			public void Dispose()
-			{
-				Dispose(true);
-			}
-
-			#endregion
-
-			public static implicit operator IntPtr(UnmanagedPointer ptr)
-			{
-				return ptr.m_ptr;
-			}
-		}
-
 		#endregion
-
 	}
 }
