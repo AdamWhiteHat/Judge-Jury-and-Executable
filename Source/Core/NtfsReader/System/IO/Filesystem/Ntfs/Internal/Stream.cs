@@ -45,6 +45,7 @@ namespace System.IO.Filesystem.Ntfs.Internal
 	{
 		public UInt64 Clusters;                      // Total number of clusters.
 		public UInt64 Size;                          // Total number of bytes.
+		public UInt64 InitializedSize = UInt64.MaxValue; // Valid data length: bytes past it were never written and read as zeros. MaxValue until known.
 		public AttributeType Type;
 		public int NameIndex;
 		public List<Fragment> _fragments;
