@@ -133,4 +133,21 @@ WHERE
 ORDER BY [DateSeen] DESC
 
 
+/*
+IDEA: Every IIS application pool runs as its own virtual account, IIS APPPOOL\<pool>, and owns the files its worker
+process (w3wp.exe) creates. On a healthy server those are ASP.NET's compile cache (Temporary ASP.NET Files), the pool's
+profile and IIS's static compression cache. A page, script or executable a pool owns anywhere else is worth a look:
+a web shell or tool written through the web application. Scan with all files included (-fm:*): web shells are not executables.
+This short form covers IIS's built-in pools. The full query also finds custom pool names, and comes in a SQL Server and
+a SQLite version: SQL Scripts\Canned Queries\IIS worker files (SQL Server).sql and IIS worker files (SQLite).sql.
+*/
+
+SELECT
+TOP 1000 [FileOwner], [FullPath], [IsExe], [IsDll], [IsSigned], [MftTimeCreation]
+FROM  [FileProperties]
+WHERE
+	REPLACE([FileOwner], 'IIS APPPOOL\', '') IN ('DefaultAppPool', '.NET v4.5', '.NET v4.5 Classic', 'Classic .NET AppPool')
+ORDER BY [FileOwner], [FullPath]
+
+
 ```
